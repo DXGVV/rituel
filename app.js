@@ -28,6 +28,7 @@ const CATEGORIES = {
   retinoid:   { label: 'Rétinol',            group: 'skin', order: 35, am: [], pm: [2, 4, 6], note: 'Fine couche sur peau sèche.' },
   other:      { label: 'Autre',              group: 'skin', order: 45, am: [], pm: ALL, note: '' },
   eye:        { label: 'Contour des yeux',   group: 'skin', order: 50, am: ALL, pm: ALL, note: 'Tapoter avec l\'annulaire.' },
+  tan:        { label: 'Autobronzant',       group: 'skin', order: 59, am: [], pm: [1, 3, 5], note: 'Quelques gouttes mélangées à la crème hydratante.' },
   moisturizer:{ label: 'Hydratant',          group: 'skin', order: 60, am: ALL, pm: ALL, note: '' },
   lip:        { label: 'Lèvres',             group: 'skin', order: 70, am: [], pm: ALL, note: '' },
   spf:        { label: 'Protection solaire', group: 'skin', order: 90, am: ALL, pm: [], note: 'Dernière étape, 2 doigts de produit, même s\'il fait gris.' },
@@ -37,6 +38,7 @@ const CATEGORIES = {
 // Devine une catégorie depuis le nom d'un produit (pour coller une liste d'un coup).
 const GUESS = [
   ['oilpull', /huile de coco|coconut|oil pulling/i],
+  ['tan', /autobronz|self[ -]?tan|tan-?luxe|bronz/i],
   ['siwak', /siwa[kc]|miswak/i],
   ['patch', /patch.*(yeux|eye)|(yeux|eye).*patch/i],
   ['tongue', /langue|tongue/i],
@@ -61,27 +63,33 @@ function guessCategory(name) {
   return 'other';
 }
 
-// Routine de Tom (mise à jour du 29 octobre 2026). role = à quoi sert le produit, en un ou deux mots.
+// Routine de Tom (mise à jour du 31 décembre 2026). role = à quoi sert le produit, en un ou deux mots.
 // optional = étape facultative : affichée, mais ne compte pas dans la progression.
 // Le fil dentaire est un conseil ajouté, supprimable.
-const ROUTINE_VERSION = 2;
+const ROUTINE_VERSION = 3;
+const MOUTHWASH = ['Bain de bouche CB12 (sans alcool)', 'mouthwash', { role: 'Haleine + antibactérien', am: ALL, pm: ALL, note: 'Après le brossage, 30 s puis recracher. Ne pas rincer à l\'eau derrière.' }];
 const TEETH_PRODUCTS = [
   ['Huile de coco (oil pulling)', 'oilpull', { role: 'Antibactérien' }],
-  ['Gel Nonio', 'tongue', { role: 'Langue', note: 'Sur la langue, avec un gratte-langue ou une brosse.' }],
   ['Siwak', 'siwak', { role: 'Nettoyage' }],
   ['Brosse à dents électrique', 'toothpaste', { role: 'Brossage', note: '2 min, 30 s par quart de bouche. Dentifrice fluoré, recracher sans rincer.' }],
   ['Fil dentaire ou brossettes', 'floss', { role: 'Entre les dents', note: 'Conseil : la brosse ne nettoie pas entre les dents. Chaque soir, avant le brossage.' }],
+  MOUTHWASH,
   ['Patchs blanchissants', 'whitening', { role: 'Blanchiment', note: '1 fois/semaine. Pas juste après le brossage : attendre 30 min limite la sensibilité.' }],
 ];
+const CAFFEINE_EYE = ['The Ordinary Caféine 5 % + EGCG', 'eye', { role: 'Cernes (caféine)', pm: [], note: 'Une goutte sur le contour des yeux, en tapotant. Avant la crème.' }];
+const ANUA_EYE = ['ANUA Retinol 0.1 + Caffeine Eye Cream', 'eye', { role: 'Cernes + rides', am: [], note: 'Contour des yeux + front, fine couche. Si ça tire ou rougit, un soir sur deux.' }];
+const TAN_DROPS = ['Tan-Luxe The Face (gouttes autobronzantes)', 'tan', { role: 'Teint bronzé', note: '2 à 4 gouttes dans ta dose d\'Isntree, sur visage et cou. Lave-toi les mains après. Plus de gouttes = plus foncé.' }];
 const SKIN_PRODUCTS = [
   ['Nettoyant ANUA', 'cleanser', { role: 'Nettoyant' }],
   ['ANUA Niacinamide 10 % + Acide tranexamique 4 %', 'serum', { role: 'Éclat / anti-taches', pm: [] }],
   ['The Ordinary Acide salicylique 2 %', 'exfoliant', { role: 'Points noirs', pm: [1, 4], note: 'Nez, joues, menton.' }],
-  ['Beauty of Joseon Revive Eye Serum', 'eye', { role: 'Anti-rides', am: [], note: 'Contour des yeux + front.' }],
+  CAFFEINE_EYE,
+  ANUA_EYE,
   ['Masque niacinamide + TXA', 'mask', { role: 'Masque bonus', optional: true, note: 'Bonus, quand tu en as envie. Change le jour dans Produits.' }],
+  TAN_DROPS,
   ['Isntree Hyaluronic Acid Aqua Gel Cream', 'moisturizer', { role: 'Hydratation' }],
   ['Numbuzin No.1 Clear Filter Sun Essence', 'spf', { role: 'Protection solaire', note: '2 doigts de produit, en dernier. À renouveler toutes les 2 h si tu es dehors.' }],
-  ['The Saem Cover Perfection 0.5 Ice Beige', 'concealer', { role: 'Anti-cernes', optional: true, note: 'Mélangé avec un point de crème hydratante.' }],
+  ['The Saem Cover Perfection 0.5 Ice Beige', 'concealer', { role: 'Anti-cernes', optional: true, active: false, note: 'En pause : teinte trop claire. À remplacer une fois le bronzage en place.' }],
 ];
 const DEFAULT_PRODUCTS = [...TEETH_PRODUCTS, ...SKIN_PRODUCTS];
 
@@ -89,7 +97,7 @@ const DAY_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /* ---------- Stockage ---------- */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const STORE_KEY = 'rituel-tom-v1';
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function makeProduct(name, category = guessCategory(name), over = {}) {
@@ -108,7 +116,30 @@ function loadState() {
 function migrateRoutine() {
   if ((state.routineVersion || 1) >= ROUTINE_VERSION) return;
   const today = iso(new Date());
-  for (const date of Object.keys(state.log)) if (date < today) state.log[date].snap = dayProgress(date);
+  for (const date of Object.keys(state.log)) if (date < today && !state.log[date].snap) state.log[date].snap = dayProgress(date);
+  if ((state.routineVersion || 1) < 2) migrateToV2();
+  migrateToV3();
+  state.routineVersion = ROUTINE_VERSION;
+}
+// Routine du 31 décembre : Nonio remplacé par CB12, caféine le matin + ANUA rétinol/caféine le soir
+// à la place du Beauty of Joseon, gouttes autobronzantes, anti-cernes The Saem en pause.
+// On ne touche qu'à ces produits : le reste (et tes réglages) ne bouge pas.
+function migrateToV3() {
+  const has = re => state.products.some(p => re.test(p.name));
+  const add = (def, before) => {
+    const p = makeProduct(...def);
+    const i = state.products.findIndex(x => before.test(x.name));
+    state.products.splice(i < 0 ? state.products.length : i, 0, p);
+  };
+  state.products = state.products.filter(p => !/nonio/i.test(p.name) && !/beauty of joseon/i.test(p.name));
+  if (!has(/cb12/i)) add(MOUTHWASH, /patchs blanch/i);
+  if (!has(/caf[ée]ine 5/i)) add(CAFFEINE_EYE, /isntree/i);
+  if (!has(/anua retinol/i)) add(ANUA_EYE, /isntree/i);
+  if (!has(/tan-luxe/i)) add(TAN_DROPS, /isntree/i);
+  const saem = state.products.find(p => /the saem/i.test(p.name));
+  if (saem) { saem.active = false; saem.note = SKIN_PRODUCTS[SKIN_PRODUCTS.length - 1][2].note; }
+}
+function migrateToV2() {
   const old = state.products;
   const reuse = (re, cat) => old.find(p => p.category === cat && re.test(p.name));
   const fresh = ([n, cat, over]) => makeProduct(n, cat, over);
@@ -125,7 +156,6 @@ function migrateRoutine() {
     return p;
   });
   state.products = [...teeth, ...skin];
-  state.routineVersion = ROUTINE_VERSION;
 }
 let state = loadState();
 state.photos = state.photos || {};
