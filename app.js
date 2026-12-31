@@ -66,7 +66,7 @@ function guessCategory(name) {
 // Routine de Tom (mise à jour du 31 décembre 2026). role = à quoi sert le produit, en un ou deux mots.
 // optional = étape facultative : affichée, mais ne compte pas dans la progression.
 // Le fil dentaire est un conseil ajouté, supprimable.
-const ROUTINE_VERSION = 6;
+const ROUTINE_VERSION = 7;
 const MOUTHWASH = ['Bain de bouche CB12 (sans alcool)', 'mouthwash', { role: 'Haleine + antibactérien', am: ALL, pm: ALL, note: 'Après le brossage, 30 s puis recracher. Ne pas rincer à l\'eau derrière.' }];
 const TEETH_PRODUCTS = [
   ['Huile de coco (oil pulling)', 'oilpull', { role: 'Antibactérien' }],
@@ -78,7 +78,7 @@ const TEETH_PRODUCTS = [
 ];
 const CAFFEINE_EYE = ['The Ordinary Caféine 5 % + EGCG', 'eye', { role: 'Cernes (caféine)', pm: [], note: 'Une goutte sur le contour des yeux, en tapotant. Avant la crème.' }];
 const ANUA_EYE_NOTE = 'Contour des yeux + front, fine couche. Pas ce soir si la peau gratte, pèle ou brûle.';
-const ANUA_EYE = ['ANUA Retinol 0.1 + Caffeine Eye Cream', 'eye', { role: 'Cernes + rides', am: [], pm: [2, 5, 0], note: ANUA_EYE_NOTE }];
+const ANUA_EYE = ['Beauty of Joseon Revive Eye Serum', 'eye', { role: 'Cernes + rides (rétinal)', am: [], pm: [2, 5, 0], note: ANUA_EYE_NOTE }];
 const TAN_NOTE = 'Commence à 2 gouttes dans ta dose d\'Isntree (peau très claire). Visage, oreilles et cou, puis estompe sous les yeux avec ce qui reste sur les doigts, sans toucher paupières ni ras des cils. Lave-toi les mains juste après. Monte à 3 ou 4 gouttes pour plus foncé.';
 const TAN_DROPS = ['Tan-Luxe The Face (gouttes autobronzantes)', 'tan', { role: 'Teint bronzé', note: TAN_NOTE }];
 const SKIN_PRODUCTS = [
@@ -99,7 +99,7 @@ const DAY_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /* ---------- Stockage ---------- */
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.3.3';
 const STORE_KEY = 'rituel-tom-v1';
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function makeProduct(name, category = guessCategory(name), over = {}) {
@@ -134,10 +134,10 @@ function migrateToV3() {
     const i = state.products.findIndex(x => before.test(x.name));
     state.products.splice(i < 0 ? state.products.length : i, 0, p);
   };
-  state.products = state.products.filter(p => !/nonio/i.test(p.name) && !/beauty of joseon/i.test(p.name));
+  state.products = state.products.filter(p => !/nonio/i.test(p.name));
   if (!has(/cb12/i)) add(MOUTHWASH, /patchs blanch/i);
   if (!has(/caf[ée]ine 5/i)) add(CAFFEINE_EYE, /isntree/i);
-  if (!has(/anua retinol/i)) add(ANUA_EYE, /isntree/i);
+  if (!has(/anua retinol|beauty of joseon/i)) add(ANUA_EYE, /isntree/i);
   if (!has(/tan-luxe/i)) add(TAN_DROPS, /isntree/i);
   const saem = state.products.find(p => /the saem/i.test(p.name));
   if (saem) { saem.active = false; saem.note = SKIN_PRODUCTS[SKIN_PRODUCTS.length - 1][2].note; }
@@ -145,8 +145,11 @@ function migrateToV3() {
 // 31 décembre (après photo) : rétinol sous les yeux 3 soirs (mardi, vendredi, dimanche,
 // jamais les soirs de BHA), et autobronzant à éviter sous les yeux.
 function migrateToV4() {
-  const eye = state.products.find(p => /anua retinol/i.test(p.name));
-  if (eye) { eye.pm = [2, 5, 0]; eye.note = ANUA_EYE_NOTE; }
+  // Soir : le Beauty of Joseon (rétinal) que Tom a déjà, avec la caféine du matin. L'ANUA n'est plus à racheter.
+  const eyes = state.products.filter(p => /anua retinol|beauty of joseon/i.test(p.name));
+  eyes.slice(1).forEach(x => { state.products = state.products.filter(p => p !== x); });
+  const eye = eyes[0];
+  if (eye) Object.assign(eye, { name: ANUA_EYE[0], role: ANUA_EYE[2].role, am: [], pm: [2, 5, 0], note: ANUA_EYE_NOTE, active: true });
   const tan = state.products.find(p => /tan-luxe/i.test(p.name));
   if (tan) tan.note = TAN_NOTE;
 }
