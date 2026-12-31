@@ -66,7 +66,7 @@ function guessCategory(name) {
 // Routine de Tom (mise à jour du 31 décembre 2026). role = à quoi sert le produit, en un ou deux mots.
 // optional = étape facultative : affichée, mais ne compte pas dans la progression.
 // Le fil dentaire est un conseil ajouté, supprimable.
-const ROUTINE_VERSION = 4;
+const ROUTINE_VERSION = 5;
 const MOUTHWASH = ['Bain de bouche CB12 (sans alcool)', 'mouthwash', { role: 'Haleine + antibactérien', am: ALL, pm: ALL, note: 'Après le brossage, 30 s puis recracher. Ne pas rincer à l\'eau derrière.' }];
 const TEETH_PRODUCTS = [
   ['Huile de coco (oil pulling)', 'oilpull', { role: 'Antibactérien' }],
@@ -78,8 +78,8 @@ const TEETH_PRODUCTS = [
 ];
 const CAFFEINE_EYE = ['The Ordinary Caféine 5 % + EGCG', 'eye', { role: 'Cernes (caféine)', pm: [], note: 'Une goutte sur le contour des yeux, en tapotant. Avant la crème.' }];
 const ANUA_EYE_NOTE = 'Contour des yeux + front, fine couche. Pas ce soir si la peau gratte, pèle ou brûle.';
-const ANUA_EYE = ['ANUA Retinol 0.1 + Caffeine Eye Cream', 'eye', { role: 'Cernes + rides', am: [], pm: [2, 6], note: ANUA_EYE_NOTE }];
-const TAN_NOTE = '2 à 4 gouttes dans ta dose d\'Isntree, sur visage et cou, en évitant le dessous des yeux. Lave-toi les mains après. Plus de gouttes = plus foncé.';
+const ANUA_EYE = ['ANUA Retinol 0.1 + Caffeine Eye Cream', 'eye', { role: 'Cernes + rides', am: [], pm: [2, 5, 0], note: ANUA_EYE_NOTE }];
+const TAN_NOTE = 'Commence à 2 gouttes dans ta dose d\'Isntree (peau très claire), sur visage et cou, en évitant le dessous des yeux. Lave-toi les mains après. Monte à 3 ou 4 gouttes pour plus foncé.';
 const TAN_DROPS = ['Tan-Luxe The Face (gouttes autobronzantes)', 'tan', { role: 'Teint bronzé', note: TAN_NOTE }];
 const SKIN_PRODUCTS = [
   ['Nettoyant ANUA', 'cleanser', { role: 'Nettoyant' }],
@@ -99,7 +99,7 @@ const DAY_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /* ---------- Stockage ---------- */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const STORE_KEY = 'rituel-tom-v1';
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function makeProduct(name, category = guessCategory(name), over = {}) {
@@ -142,11 +142,11 @@ function migrateToV3() {
   const saem = state.products.find(p => /the saem/i.test(p.name));
   if (saem) { saem.active = false; saem.note = SKIN_PRODUCTS[SKIN_PRODUCTS.length - 1][2].note; }
 }
-// 31 décembre (après photo) : démarrage plus doux du rétinol sous les yeux (mardi et samedi soir,
+// 31 décembre (après photo) : rétinol sous les yeux 3 soirs (mardi, vendredi, dimanche,
 // jamais les soirs de BHA), et autobronzant à éviter sous les yeux.
 function migrateToV4() {
   const eye = state.products.find(p => /anua retinol/i.test(p.name));
-  if (eye) { eye.pm = [2, 6]; eye.note = ANUA_EYE_NOTE; }
+  if (eye) { eye.pm = [2, 5, 0]; eye.note = ANUA_EYE_NOTE; }
   const tan = state.products.find(p => /tan-luxe/i.test(p.name));
   if (tan) tan.note = TAN_NOTE;
 }
