@@ -66,7 +66,7 @@ function guessCategory(name) {
 // Routine de Tom (mise à jour du 31 décembre 2026). role = à quoi sert le produit, en un ou deux mots.
 // optional = étape facultative : affichée, mais ne compte pas dans la progression.
 // Le fil dentaire est un conseil ajouté, supprimable.
-const ROUTINE_VERSION = 3;
+const ROUTINE_VERSION = 4;
 const MOUTHWASH = ['Bain de bouche CB12 (sans alcool)', 'mouthwash', { role: 'Haleine + antibactérien', am: ALL, pm: ALL, note: 'Après le brossage, 30 s puis recracher. Ne pas rincer à l\'eau derrière.' }];
 const TEETH_PRODUCTS = [
   ['Huile de coco (oil pulling)', 'oilpull', { role: 'Antibactérien' }],
@@ -77,8 +77,10 @@ const TEETH_PRODUCTS = [
   ['Patchs blanchissants', 'whitening', { role: 'Blanchiment', note: '1 fois/semaine. Pas juste après le brossage : attendre 30 min limite la sensibilité.' }],
 ];
 const CAFFEINE_EYE = ['The Ordinary Caféine 5 % + EGCG', 'eye', { role: 'Cernes (caféine)', pm: [], note: 'Une goutte sur le contour des yeux, en tapotant. Avant la crème.' }];
-const ANUA_EYE = ['ANUA Retinol 0.1 + Caffeine Eye Cream', 'eye', { role: 'Cernes + rides', am: [], note: 'Contour des yeux + front, fine couche. Si ça tire ou rougit, un soir sur deux.' }];
-const TAN_DROPS = ['Tan-Luxe The Face (gouttes autobronzantes)', 'tan', { role: 'Teint bronzé', note: '2 à 4 gouttes dans ta dose d\'Isntree, sur visage et cou. Lave-toi les mains après. Plus de gouttes = plus foncé.' }];
+const ANUA_EYE_NOTE = 'Contour des yeux + front, fine couche. Pas ce soir si la peau gratte, pèle ou brûle.';
+const ANUA_EYE = ['ANUA Retinol 0.1 + Caffeine Eye Cream', 'eye', { role: 'Cernes + rides', am: [], pm: [2, 6], note: ANUA_EYE_NOTE }];
+const TAN_NOTE = '2 à 4 gouttes dans ta dose d\'Isntree, sur visage et cou, en évitant le dessous des yeux. Lave-toi les mains après. Plus de gouttes = plus foncé.';
+const TAN_DROPS = ['Tan-Luxe The Face (gouttes autobronzantes)', 'tan', { role: 'Teint bronzé', note: TAN_NOTE }];
 const SKIN_PRODUCTS = [
   ['Nettoyant ANUA', 'cleanser', { role: 'Nettoyant' }],
   ['ANUA Niacinamide 10 % + Acide tranexamique 4 %', 'serum', { role: 'Éclat / anti-taches', pm: [] }],
@@ -97,7 +99,7 @@ const DAY_SHORT = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /* ---------- Stockage ---------- */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const STORE_KEY = 'rituel-tom-v1';
 function uid() { return Math.random().toString(36).slice(2, 10); }
 function makeProduct(name, category = guessCategory(name), over = {}) {
@@ -118,7 +120,8 @@ function migrateRoutine() {
   const today = iso(new Date());
   for (const date of Object.keys(state.log)) if (date < today && !state.log[date].snap) state.log[date].snap = dayProgress(date);
   if ((state.routineVersion || 1) < 2) migrateToV2();
-  migrateToV3();
+  if ((state.routineVersion || 1) < 3) migrateToV3();
+  migrateToV4();
   state.routineVersion = ROUTINE_VERSION;
 }
 // Routine du 31 décembre : Nonio remplacé par CB12, caféine le matin + ANUA rétinol/caféine le soir
@@ -138,6 +141,14 @@ function migrateToV3() {
   if (!has(/tan-luxe/i)) add(TAN_DROPS, /isntree/i);
   const saem = state.products.find(p => /the saem/i.test(p.name));
   if (saem) { saem.active = false; saem.note = SKIN_PRODUCTS[SKIN_PRODUCTS.length - 1][2].note; }
+}
+// 31 décembre (après photo) : démarrage plus doux du rétinol sous les yeux (mardi et samedi soir,
+// jamais les soirs de BHA), et autobronzant à éviter sous les yeux.
+function migrateToV4() {
+  const eye = state.products.find(p => /anua retinol/i.test(p.name));
+  if (eye) { eye.pm = [2, 6]; eye.note = ANUA_EYE_NOTE; }
+  const tan = state.products.find(p => /tan-luxe/i.test(p.name));
+  if (tan) tan.note = TAN_NOTE;
 }
 function migrateToV2() {
   const old = state.products;
